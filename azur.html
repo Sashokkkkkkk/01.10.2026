@@ -414,6 +414,53 @@
       display: flex; align-items: center; gap: 10px;
     }
 
+  
+    /* Bookings & notifications */
+    .my-bookings { background: var(--white); }
+    .booking-card {
+      background: var(--bg); border-radius: var(--radius); padding: 20px;
+      border-left: 4px solid var(--accent); margin-bottom: 16px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center;
+    }
+    .booking-card.rejected { border-left-color: #ef4444; }
+    .booking-card.accepted { border-left-color: #10B981; }
+    .booking-card.pending { border-left-color: #f59e0b; }
+    .booking-info h4 { font-size: 1rem; color: var(--primary); margin-bottom: 4px; }
+    .booking-info p { font-size: 0.875rem; color: var(--text-muted); margin: 0; }
+    .notif-bell {
+      position: relative; background: none; border: none; cursor: pointer;
+      font-size: 1.25rem; padding: 6px; line-height: 1;
+    }
+    .notif-badge {
+      position: absolute; top: 0; right: 0; width: 16px; height: 16px;
+      background: #ef4444; color: white; font-size: 0.65rem; font-weight: 700;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    }
+    .notif-panel {
+      position: absolute; top: 48px; right: 0; width: 320px; max-width: 90vw;
+      background: white; border-radius: var(--radius); box-shadow: var(--shadow-hover);
+      border: 1px solid var(--border); z-index: 1100; display: none; overflow: hidden;
+    }
+    .notif-panel.open { display: block; }
+    .notif-panel-header {
+      padding: 12px 16px; font-weight: 600; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .notif-item {
+      padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 0.875rem;
+      cursor: default;
+    }
+    .notif-item.unread { background: #f0fdf4; }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-empty { padding: 24px; text-align: center; color: var(--text-muted); font-size: 0.875rem; }
+    .date-taken-hint {
+      font-size: 0.8125rem; color: #ef4444; margin-top: 6px; display: none;
+    }
+    .date-taken-hint.show { display: block; }
+    .taken-dates-list {
+      font-size: 0.8125rem; color: var(--text-muted); margin-top: 8px;
+    }
+
   </style>
 </head>
 <body>
@@ -431,7 +478,17 @@
         </ul>
       </nav>
       <div class="header-actions">
-        <div class="user-menu" id="userMenu">
+        <div class="user-menu" id="userMenu" style="position:relative">
+          <button class="notif-bell" id="notifBell" title="Уведомления" aria-label="Уведомления">
+            🔔<span class="notif-badge" id="notifBadge" style="display:none">0</span>
+          </button>
+          <div class="notif-panel" id="notifPanel">
+            <div class="notif-panel-header">
+              <span>Уведомления</span>
+              <button class="btn btn-ghost btn-sm" id="clearNotifs" style="padding:4px 8px;font-size:0.75rem">Очистить</button>
+            </div>
+            <div id="notifList"><div class="notif-empty">Нет уведомлений</div></div>
+          </div>
           <span class="role-badge user" id="roleBadge">👤 Пользователь</span>
           <button class="btn btn-ghost" id="loginBtn">Войти</button>
           <button class="btn btn-ghost" id="logoutBtn" style="display:none">Выйти</button>
@@ -657,6 +714,20 @@
   </section>
 
   <!-- PLAN -->
+  
+  <!-- MY BOOKINGS (user) -->
+  <section class="my-bookings user-only" id="mybookings">
+    <div class="container">
+      <div class="section-header">
+        <h2>Мои заявки</h2>
+        <p>Статус ваших бронирований. Здесь появится уведомление, когда заявку примут или отклонят.</p>
+      </div>
+      <div id="myBookingsList">
+        <p style="text-align:center;color:var(--text-muted)">Пока нет заявок. Оставьте заявку в форме ниже.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="plan" id="plan">
     <div class="container">
       <div class="section-header">
@@ -682,9 +753,9 @@
             <input type="email" id="email" name="email" placeholder="you@example.com">
           </div>
           <div class="form-group">
-            <label for="tour">Интересующий маршрут</label>
-            <select id="tour" name="tour">
-              <option value="">Выберите или оставьте пустым</option>
+            <label for="tour">Интересующий маршрут *</label>
+            <select id="tour" name="tour" required>
+              <option value="">Выберите маршрут</option>
               <option value="altai">Алтайский хребет</option>
               <option value="karelia">Карельские озёра</option>
               <option value="elbrus">Вокруг Эльбруса</option>
@@ -693,10 +764,18 @@
               <option value="kamchatka">Вулканы Камчатки</option>
               <option value="other">Другое / не знаю</option>
             </select>
+            <div class="error-msg">Выберите маршрут</div>
+          </div>
+          <div class="form-group">
+            <label for="date">Желаемая дата начала *</label>
+            <input type="date" id="date" name="date" required>
+            <div class="error-msg">Укажите дату</div>
+            <div class="date-taken-hint" id="dateTakenHint">⚠️ Эта дата уже забронирована для выбранного маршрута</div>
+            <div class="taken-dates-list" id="takenDatesList"></div>
           </div>
           <div class="form-group">
             <label for="message">Комментарий</label>
-            <textarea id="message" name="message" rows="3" placeholder="Даты, количество человек, пожелания..."></textarea>
+            <textarea id="message" name="message" rows="3" placeholder="Количество человек, пожелания..."></textarea>
           </div>
           <button type="submit" class="btn btn-primary btn-lg" style="width:100%">Отправить заявку</button>
         </form>
@@ -748,11 +827,11 @@
         <table class="admin-table">
           <thead>
             <tr>
-              <th>Дата</th>
+              <th>Подана</th>
+              <th>Дата тура</th>
               <th>Имя</th>
               <th>Телефон</th>
               <th>Маршрут</th>
-              <th>Комментарий</th>
               <th>Статус</th>
               <th>Действия</th>
             </tr>
@@ -1030,13 +1109,14 @@
       }
     });
 
-    // ========== ROLE SYSTEM ==========
+
+    // ========== ROLE SYSTEM + BOOKINGS + NOTIFICATIONS ==========
     const ROLE_KEY = 'azur_role';
     const APPS_KEY = 'azur_applications';
+    const NOTIF_KEY = 'azur_notifications';
+    const USER_PHONE_KEY = 'azur_user_phone';
 
-    function getRole() {
-      return localStorage.getItem(ROLE_KEY) || 'user';
-    }
+    function getRole() { return localStorage.getItem(ROLE_KEY) || 'user'; }
     function setRole(role) {
       localStorage.setItem(ROLE_KEY, role);
       applyRole(role);
@@ -1065,7 +1145,9 @@
         logoutBtn.style.display = 'none';
         adminLink.forEach(el => { el.style.display = 'none'; });
         userOnly.forEach(el => { el.style.display = ''; });
+        renderMyBookings();
       }
+      renderNotifications();
     }
 
     // Auth modal
@@ -1076,7 +1158,6 @@
     document.getElementById('closeAuth').addEventListener('click', () => authModal.classList.remove('open'));
     authModal.addEventListener('click', e => { if (e.target === authModal) authModal.classList.remove('open'); });
 
-    // Tabs
     document.querySelectorAll('.auth-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
@@ -1116,16 +1197,154 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 3000);
+      setTimeout(() => t.classList.remove('show'), 3500);
     }
 
-    // Applications storage
+    // ----- Storage helpers -----
     function getApps() {
       try { return JSON.parse(localStorage.getItem(APPS_KEY) || '[]'); }
       catch { return []; }
     }
-    function saveApps(apps) {
-      localStorage.setItem(APPS_KEY, JSON.stringify(apps));
+    function saveApps(apps) { localStorage.setItem(APPS_KEY, JSON.stringify(apps)); }
+
+    function getNotifs() {
+      try { return JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]'); }
+      catch { return []; }
+    }
+    function saveNotifs(list) { localStorage.setItem(NOTIF_KEY, JSON.stringify(list)); }
+
+    function addNotification(text, type) {
+      const list = getNotifs();
+      list.unshift({
+        id: Date.now(),
+        text: text,
+        type: type || 'info',
+        time: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        read: false
+      });
+      saveNotifs(list.slice(0, 30));
+      renderNotifications();
+      // Browser Notification API
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('AZUR — статус брони', { body: text, icon: undefined });
+      }
+    }
+
+    function renderNotifications() {
+      const list = getNotifs();
+      const badge = document.getElementById('notifBadge');
+      const unread = list.filter(n => !n.read).length;
+      if (unread > 0) {
+        badge.style.display = '';
+        badge.textContent = unread > 9 ? '9+' : unread;
+      } else {
+        badge.style.display = 'none';
+      }
+      const box = document.getElementById('notifList');
+      if (list.length === 0) {
+        box.innerHTML = '<div class="notif-empty">Нет уведомлений</div>';
+        return;
+      }
+      box.innerHTML = list.map(n => `
+        <div class="notif-item ${n.read ? '' : 'unread'}">
+          <div>${escapeHtml(n.text)}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">${n.time}</div>
+        </div>
+      `).join('');
+    }
+
+    // Notification panel toggle
+    document.getElementById('notifBell').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const panel = document.getElementById('notifPanel');
+      panel.classList.toggle('open');
+      if (panel.classList.contains('open')) {
+        const list = getNotifs().map(n => ({ ...n, read: true }));
+        saveNotifs(list);
+        renderNotifications();
+      }
+    });
+    document.addEventListener('click', () => {
+      document.getElementById('notifPanel').classList.remove('open');
+    });
+    document.getElementById('notifPanel').addEventListener('click', e => e.stopPropagation());
+    document.getElementById('clearNotifs').addEventListener('click', () => {
+      saveNotifs([]);
+      renderNotifications();
+    });
+
+    // Request notification permission once
+    if ('Notification' in window && Notification.permission === 'default') {
+      setTimeout(() => Notification.requestPermission(), 2000);
+    }
+
+    // ----- Date booking logic -----
+    function isDateTaken(tourValue, dateStr, excludeId) {
+      if (!tourValue || !dateStr) return false;
+      return getApps().some(a =>
+        a.tourValue === tourValue &&
+        a.tourDate === dateStr &&
+        a.status !== 'cancel' &&
+        a.id !== excludeId
+      );
+    }
+
+    function getTakenDatesForTour(tourValue) {
+      return getApps()
+        .filter(a => a.tourValue === tourValue && a.status !== 'cancel' && a.tourDate)
+        .map(a => a.tourDate);
+    }
+
+    function updateTakenDatesHint() {
+      const tourSelect = document.querySelector('#tour');
+      const dateInput = document.querySelector('#date');
+      const hint = document.getElementById('dateTakenHint');
+      const listEl = document.getElementById('takenDatesList');
+      if (!tourSelect || !dateInput) return;
+
+      const tourVal = tourSelect.value;
+      const dateVal = dateInput.value;
+      const taken = getTakenDatesForTour(tourVal);
+
+      if (tourVal && taken.length) {
+        listEl.textContent = 'Занятые даты для этого маршрута: ' + taken.map(d => formatDateRu(d)).join(', ');
+      } else {
+        listEl.textContent = '';
+      }
+
+      if (tourVal && dateVal && isDateTaken(tourVal, dateVal)) {
+        hint.classList.add('show');
+        dateInput.style.borderColor = '#ef4444';
+      } else {
+        hint.classList.remove('show');
+        dateInput.style.borderColor = '';
+      }
+    }
+
+    function formatDateRu(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      return `${d}.${m}.${y}`;
+    }
+
+    // Attach listeners (may need re-attach after form clone)
+    function bindDateTourListeners(formEl) {
+      const tourSelect = formEl.querySelector('#tour');
+      const dateInput = formEl.querySelector('#date');
+      if (tourSelect) tourSelect.addEventListener('change', updateTakenDatesHint);
+      if (dateInput) {
+        dateInput.addEventListener('change', updateTakenDatesHint);
+        // min = today
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.setAttribute('min', today);
+      }
+    }
+
+    // ----- Admin table -----
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s == null ? '' : String(s);
+      return d.innerHTML;
     }
 
     function renderApplications() {
@@ -1136,139 +1355,206 @@
       document.getElementById('statDone').textContent = apps.filter(a => a.status === 'done').length;
 
       if (apps.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px">Заявок пока нет. Они появятся, когда пользователи отправят форму.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px">Заявок пока нет.</td></tr>';
         return;
       }
       tbody.innerHTML = apps.map((a, i) => `
         <tr>
-          <td>${a.date}</td>
-          <td><strong>${escapeHtml(a.name)}</strong></td>
+          <td>${escapeHtml(a.date)}</td>
+          <td><strong>${formatDateRu(a.tourDate)}</strong></td>
+          <td>${escapeHtml(a.name)}</td>
           <td>${escapeHtml(a.phone)}</td>
           <td>${escapeHtml(a.tour || '—')}</td>
-          <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(a.message || '')}">${escapeHtml(a.message || '—')}</td>
-          <td><span class="status ${a.status}">${a.status === 'new' ? 'Новая' : a.status === 'done' ? 'Обработана' : 'Отменена'}</span></td>
+          <td><span class="status ${a.status}">${a.status === 'new' ? 'Новая' : a.status === 'done' ? 'Принята' : 'Отклонена'}</span></td>
           <td>
             <div class="admin-actions">
-              ${a.status === 'new' ? `<button class="btn btn-primary btn-sm" onclick="setAppStatus(${i},'done')">✓</button>` : ''}
-              <button class="btn btn-danger btn-sm" onclick="deleteApp(${i})">✕</button>
+              ${a.status === 'new' ? `
+                <button class="btn btn-primary btn-sm" onclick="setAppStatus(${i},'done')" title="Принять">✓</button>
+                <button class="btn btn-danger btn-sm" onclick="setAppStatus(${i},'cancel')" title="Отклонить">✕</button>
+              ` : `
+                <button class="btn btn-danger btn-sm" onclick="deleteApp(${i})">Удалить</button>
+              `}
             </div>
           </td>
         </tr>
       `).join('');
     }
 
-    function escapeHtml(s) {
-      const d = document.createElement('div');
-      d.textContent = s;
-      return d.innerHTML;
-    }
-
     window.setAppStatus = function(i, status) {
       const apps = getApps();
-      if (apps[i]) { apps[i].status = status; saveApps(apps); renderApplications(); showToast('Статус обновлён'); }
+      if (!apps[i]) return;
+      const app = apps[i];
+      app.status = status;
+      saveApps(apps);
+      renderApplications();
+
+      // Notify user
+      const tourName = app.tour || 'маршрут';
+      const dateStr = formatDateRu(app.tourDate);
+      if (status === 'done') {
+        addNotification(`✅ Ваша бронь принята: «${tourName}» на ${dateStr}. Мы свяжемся с вами по телефону ${app.phone}.`, 'success');
+        showToast('Заявка принята — пользователь получит уведомление');
+      } else if (status === 'cancel') {
+        addNotification(`❌ Заявка отклонена: «${tourName}» на ${dateStr}. Выберите другую дату или маршрут.`, 'error');
+        showToast('Заявка отклонена — пользователь получит уведомление');
+      }
+      renderMyBookings();
     };
+
     window.deleteApp = function(i) {
       if (!confirm('Удалить заявку?')) return;
       const apps = getApps();
       apps.splice(i, 1);
       saveApps(apps);
       renderApplications();
+      renderMyBookings();
+      updateTakenDatesHint();
       showToast('Заявка удалена');
     };
 
-    document.getElementById('refreshApps').addEventListener('click', renderApplications);
+    document.getElementById('refreshApps').addEventListener('click', () => { renderApplications(); renderMyBookings(); });
     document.getElementById('clearApps').addEventListener('click', () => {
       if (confirm('Удалить все заявки?')) {
         saveApps([]);
         renderApplications();
+        renderMyBookings();
+        updateTakenDatesHint();
         showToast('Все заявки очищены');
       }
     });
 
-    // Override form submit to also save application
-    const originalForm = document.getElementById('planForm');
-    originalForm.addEventListener('submit', function(e) {
-      // The existing handler already prevents default and validates.
-      // We hook after a short delay to capture successful submits.
-    }, true);
-
-    // Patch: listen for successful form by observing the success message
-    const formSuccessEl = document.getElementById('formSuccess');
-    const observer = new MutationObserver(() => {
-      if (formSuccessEl.classList.contains('show')) {
-        const name = document.getElementById('name').value || localStorage.getItem('_lastName') || 'Гость';
-        const phone = document.getElementById('phone').value || localStorage.getItem('_lastPhone') || '';
-        const email = document.getElementById('email') ? document.getElementById('email').value : '';
-        const tour = document.getElementById('tour') ? document.getElementById('tour').value : '';
-        const message = document.getElementById('message') ? document.getElementById('message').value : '';
-        // We save on the next successful validation inside the existing handler by intercepting
+    // ----- My bookings (user view) -----
+    function renderMyBookings() {
+      const list = document.getElementById('myBookingsList');
+      if (!list) return;
+      const phone = localStorage.getItem(USER_PHONE_KEY) || '';
+      let apps = getApps();
+      // Show all if no phone stored yet, or filter by phone
+      if (phone) {
+        apps = apps.filter(a => a.phone && a.phone.replace(/\\D/g, '') === phone.replace(/\\D/g, ''));
       }
-    });
-    observer.observe(formSuccessEl, { attributes: true, attributeFilter: ['class'] });
-
-    // Better: rewrite the submit to include saving
-    // Remove previous listeners by cloning
-    const newForm = originalForm.cloneNode(true);
-    originalForm.parentNode.replaceChild(newForm, originalForm);
-
-    newForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      let valid = true;
-      newForm.querySelectorAll('.form-group').forEach(g => g.classList.remove('error'));
-      const nameInput = newForm.querySelector('#name');
-      const phoneInput = newForm.querySelector('#phone');
-      if (!nameInput.value.trim()) { nameInput.closest('.form-group').classList.add('error'); valid = false; }
-      if (!phoneInput.value.trim() || phoneInput.value.replace(/\\D/g, '').length < 10) {
-        phoneInput.closest('.form-group').classList.add('error'); valid = false;
+      if (apps.length === 0) {
+        list.innerHTML = '<p style="text-align:center;color:var(--text-muted)">Пока нет заявок. Оставьте заявку в форме ниже.</p>';
+        return;
       }
-      if (!valid) return;
+      list.innerHTML = apps.map(a => {
+        const st = a.status === 'done' ? 'accepted' : a.status === 'cancel' ? 'rejected' : 'pending';
+        const stLabel = a.status === 'done' ? '✅ Принята' : a.status === 'cancel' ? '❌ Отклонена' : '⏳ Ожидает';
+        return `
+          <div class="booking-card ${st}">
+            <div class="booking-info">
+              <h4>${escapeHtml(a.tour || 'Маршрут')}</h4>
+              <p>Дата тура: <strong>${formatDateRu(a.tourDate)}</strong> · Подана: ${escapeHtml(a.date)}</p>
+              <p>${escapeHtml(a.name)} · ${escapeHtml(a.phone)}</p>
+            </div>
+            <div><span class="status ${a.status}">${stLabel}</span></div>
+          </div>
+        `;
+      }).join('');
+    }
 
-      // Save application
-      const tourSelect = newForm.querySelector('#tour');
-      const msgArea = newForm.querySelector('#message');
-      const emailInput = newForm.querySelector('#email');
-      const apps = getApps();
-      apps.unshift({
-        date: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-        name: nameInput.value.trim(),
-        phone: phoneInput.value.trim(),
-        email: emailInput ? emailInput.value.trim() : '',
-        tour: tourSelect ? (tourSelect.options[tourSelect.selectedIndex].text || '') : '',
-        message: msgArea ? msgArea.value.trim() : '',
-        status: 'new'
+    // ----- Form submit (booking) -----
+    function setupBookingForm() {
+      const formEl = document.getElementById('planForm');
+      if (!formEl) return;
+
+      // Replace to clear old listeners
+      const newForm = formEl.cloneNode(true);
+      formEl.parentNode.replaceChild(newForm, formEl);
+      bindDateTourListeners(newForm);
+
+      newForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let valid = true;
+        newForm.querySelectorAll('.form-group').forEach(g => g.classList.remove('error'));
+
+        const nameInput = newForm.querySelector('#name');
+        const phoneInput = newForm.querySelector('#phone');
+        const tourSelect = newForm.querySelector('#tour');
+        const dateInput = newForm.querySelector('#date');
+        const msgArea = newForm.querySelector('#message');
+        const emailInput = newForm.querySelector('#email');
+
+        if (!nameInput.value.trim()) { nameInput.closest('.form-group').classList.add('error'); valid = false; }
+        if (!phoneInput.value.trim() || phoneInput.value.replace(/\\D/g, '').length < 10) {
+          phoneInput.closest('.form-group').classList.add('error'); valid = false;
+        }
+        if (!tourSelect.value) { tourSelect.closest('.form-group').classList.add('error'); valid = false; }
+        if (!dateInput.value) { dateInput.closest('.form-group').classList.add('error'); valid = false; }
+
+        if (!valid) return;
+
+        // Check date taken
+        if (isDateTaken(tourSelect.value, dateInput.value)) {
+          document.getElementById('dateTakenHint').classList.add('show');
+          dateInput.closest('.form-group').classList.add('error');
+          showToast('Эта дата уже забронирована. Выберите другую.');
+          return;
+        }
+
+        const tourText = tourSelect.options[tourSelect.selectedIndex].text;
+        const apps = getApps();
+        const newApp = {
+          id: Date.now(),
+          date: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          name: nameInput.value.trim(),
+          phone: phoneInput.value.trim(),
+          email: emailInput ? emailInput.value.trim() : '',
+          tour: tourText,
+          tourValue: tourSelect.value,
+          tourDate: dateInput.value,
+          message: msgArea ? msgArea.value.trim() : '',
+          status: 'new'
+        };
+        apps.unshift(newApp);
+        saveApps(apps);
+
+        // Remember phone for "my bookings"
+        localStorage.setItem(USER_PHONE_KEY, phoneInput.value.trim());
+
+        addNotification(`📋 Заявка отправлена: «${tourText}» на ${formatDateRu(dateInput.value)}. Ожидайте решения.`, 'info');
+
+        newForm.style.display = 'none';
+        document.getElementById('formSuccess').classList.add('show');
+        showToast('Заявка отправлена!');
+        renderMyBookings();
+        updateTakenDatesHint();
+
+        setTimeout(() => {
+          newForm.reset();
+          newForm.style.display = '';
+          document.getElementById('formSuccess').classList.remove('show');
+          const today = new Date().toISOString().split('T')[0];
+          const di = newForm.querySelector('#date');
+          if (di) di.setAttribute('min', today);
+        }, 4000);
+
+        // phone mask
+        const phoneEl = newForm.querySelector('#phone');
+        if (phoneEl) {
+          phoneEl.addEventListener('input', (ev) => {
+            let v = ev.target.value.replace(/\\D/g, '');
+            if (v.startsWith('8')) v = '7' + v.slice(1);
+            if (v.startsWith('7') && v.length > 1) {
+              let f = '+7';
+              if (v.length > 1) f += ' (' + v.slice(1, 4);
+              if (v.length >= 4) f += ') ' + v.slice(4, 7);
+              if (v.length >= 7) f += '-' + v.slice(7, 9);
+              if (v.length >= 9) f += '-' + v.slice(9, 11);
+              ev.target.value = f;
+            }
+          });
+        }
       });
-      saveApps(apps);
+    }
 
-      // UI success
-      newForm.style.display = 'none';
-      document.getElementById('formSuccess').classList.add('show');
-      showToast('Заявка успешно отправлена');
-      setTimeout(() => {
-        newForm.reset();
-        newForm.style.display = '';
-        document.getElementById('formSuccess').classList.remove('show');
-      }, 4000);
+    setupBookingForm();
 
-      // Re-bind phone mask
-      const phoneEl = newForm.querySelector('#phone');
-      if (phoneEl) {
-        phoneEl.addEventListener('input', (ev) => {
-          let v = ev.target.value.replace(/\\D/g, '');
-          if (v.startsWith('8')) v = '7' + v.slice(1);
-          if (v.startsWith('7') && v.length > 1) {
-            let f = '+7';
-            if (v.length > 1) f += ' (' + v.slice(1, 4);
-            if (v.length >= 4) f += ') ' + v.slice(4, 7);
-            if (v.length >= 7) f += '-' + v.slice(7, 9);
-            if (v.length >= 9) f += '-' + v.slice(9, 11);
-            ev.target.value = f;
-          }
-        });
-      }
-    });
-
-    // Init role on load
+    // Init
     applyRole(getRole());
+    renderMyBookings();
+    renderNotifications();
+
 
   </script>
 </body>
